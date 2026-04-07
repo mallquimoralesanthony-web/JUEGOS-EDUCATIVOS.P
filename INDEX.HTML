@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>¡Aventura de Palabras Mágicas!</title>
+
+<style>
+body{
+    font-family:'Comic Sans MS',Arial;
+    background:linear-gradient(135deg,#ff9a9e,#fad0c4);
+    text-align:center;
+}
+
+h1{
+    font-size:45px;
+    color:#ff0066;
+}
+
+.container{
+    background:white;
+    width:80%;
+    margin:auto;
+    padding:25px;
+    border-radius:20px;
+}
+
+.option{
+    margin:12px;
+    padding:18px;
+    font-size:24px;
+    background:#00c6ff;
+    color:white;
+    border-radius:12px;
+    cursor:pointer;
+    transition:0.3s;
+}
+
+.option:hover{
+    background:#0072ff;
+    transform:scale(1.05);
+}
+
+.correct{background:#4caf50 !important;}
+.wrong{background:#f44336 !important;}
+
+button{
+    padding:15px 30px;
+    font-size:22px;
+    background:#ff9800;
+    color:white;
+    border:none;
+    border-radius:10px;
+}
+
+#question{
+    font-size:32px;
+    font-weight:bold;
+}
+
+#timer{
+    font-size:26px;
+    color:red;
+}
+
+.autor{
+    color:purple;
+    font-weight:bold;
+    font-size:22px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>✨ ¡Aventura de Palabras Mágicas! ✨</h1>
+
+<!-- MENU -->
+<div class="container" id="menu">
+    <h2>🎯 Selecciona nivel</h2>
+    <button onclick="iniciar('facil')">🟢 Fácil</button>
+    <button onclick="iniciar('medio')">🟡 Medio</button>
+    <button onclick="iniciar('dificil')">🔴 Difícil</button>
+</div>
+
+<!-- JUEGO -->
+<div class="container" id="game" style="display:none;">
+    <p class="autor">👑 ANTHONY BRAJHAN MALLQUI MORALES</p>
+    <div id="timer"></div>
+    <div id="question"></div>
+    <div id="options"></div>
+    <div id="message" style="font-size:22px;"></div>
+    <button onclick="siguiente()">➡️ Siguiente</button>
+</div>
+
+<script>
+
+// 🔀 MEZCLA REAL (FISHER-YATES)
+function mezclar(arr){
+    let copia=[...arr];
+    for(let i=copia.length-1;i>0;i--){
+        let j=Math.floor(Math.random()*(i+1));
+        [copia[i],copia[j]]=[copia[j],copia[i]];
+    }
+    return copia;
+}
+
+// 📚 BANCO DE PREGUNTAS (60)
+const banco={
+facil:[
+{q:"¿Cuál es un sustantivo?",o:["Perro","Correr","Bonito"],a:"Perro"},
+{q:"¿Cuál es un verbo?",o:["Saltar","Mesa","Rojo"],a:"Saltar"},
+{q:"¿Cuál es un adjetivo?",o:["Casa","Grande","Correr"],a:"Grande"},
+{q:"¿Cuál está en plural?",o:["Niño","Niños","Niña"],a:"Niños"},
+{q:"¿Qué es 'gato'?",o:["Sustantivo","Verbo","Adjetivo"],a:"Sustantivo"},
+{q:"¿Cuál es un pronombre?",o:["Yo","Mesa","Azul"],a:"Yo"},
+{q:"¿Cuál es un objeto?",o:["Silla","Correr","Bonito"],a:"Silla"},
+{q:"¿Qué palabra indica acción?",o:["Correr","Mesa","Rojo"],a:"Correr"},
+{q:"¿Cuál es singular?",o:["Perros","Casa","Niños"],a:"Casa"},
+{q:"¿Qué es 'feliz'?",o:["Adjetivo","Verbo","Sustantivo"],a:"Adjetivo"},
+{q:"¿Cuál es un animal?",o:["León","Correr","Grande"],a:"León"},
+{q:"¿Qué palabra nombra cosas?",o:["Sustantivo","Verbo","Adjetivo"],a:"Sustantivo"},
+{q:"¿Cuál es un color?",o:["Azul","Mesa","Saltar"],a:"Azul"},
+{q:"¿Qué es 'correr'?",o:["Verbo","Sustantivo","Adjetivo"],a:"Verbo"},
+{q:"¿Cuál es un lugar?",o:["Parque","Saltar","Rojo"],a:"Parque"},
+{q:"¿Qué es 'niños'?",o:["Plural","Singular","Verbo"],a:"Plural"},
+{q:"¿Cuál es una cosa?",o:["Libro","Correr","Feliz"],a:"Libro"},
+{q:"¿Qué palabra describe?",o:["Adjetivo","Verbo","Artículo"],a:"Adjetivo"},
+{q:"¿Cuál es una persona?",o:["Doctor","Saltar","Azul"],a:"Doctor"},
+{q:"¿Qué es 'yo'?",o:["Pronombre","Verbo","Sustantivo"],a:"Pronombre"}
+],
+medio:[
+{q:"¿Cuál es el sujeto?",o:["El niño corre","Corre rápido","Corre mucho"],a:"El niño corre"},
+{q:"¿Cuál es el predicado?",o:["El perro","Corre rápido","El perro"],a:"Corre rápido"},
+{q:"¿Qué es un adjetivo?",o:["Describe","Acción","Objeto"],a:"Describe"},
+{q:"¿Qué palabra reemplaza al sustantivo?",o:["Pronombre","Verbo","Adjetivo"],a:"Pronombre"},
+{q:"¿Cuál es una oración correcta?",o:["yo voy","Yo voy","yo Voy"],a:"Yo voy"},
+{q:"¿Qué indica acción?",o:["Verbo","Adjetivo","Artículo"],a:"Verbo"},
+{q:"¿Qué es 'rápido'?",o:["Adjetivo","Verbo","Sustantivo"],a:"Adjetivo"},
+{q:"¿Cuál está en plural?",o:["Libro","Libros","Casa"],a:"Libros"},
+{q:"¿Qué es 'ellos'?",o:["Pronombre","Verbo","Adjetivo"],a:"Pronombre"},
+{q:"¿Cuál es un verbo?",o:["Correr","Casa","Grande"],a:"Correr"},
+{q:"¿Qué describe al sustantivo?",o:["Adjetivo","Verbo","Pronombre"],a:"Adjetivo"},
+{q:"¿Cuál es un artículo?",o:["El","Correr","Feliz"],a:"El"},
+{q:"¿Qué es 'muy'?",o:["Adverbio","Verbo","Sustantivo"],a:"Adverbio"},
+{q:"¿Cuál es un sustantivo?",o:["Mesa","Correr","Bonito"],a:"Mesa"},
+{q:"¿Qué palabra une?",o:["Conjunción","Verbo","Adjetivo"],a:"Conjunción"},
+{q:"¿Qué es 'grande'?",o:["Adjetivo","Verbo","Artículo"],a:"Adjetivo"},
+{q:"¿Cuál es una oración?",o:["El perro corre","Perro","Corre"],a:"El perro corre"},
+{q:"¿Qué indica cantidad?",o:["Numeral","Verbo","Adjetivo"],a:"Numeral"},
+{q:"¿Qué es 'rápidamente'?",o:["Adverbio","Verbo","Sustantivo"],a:"Adverbio"},
+{q:"¿Cuál está bien escrita?",o:["ellos juega","Ellos juegan","Ellos jugar"],a:"Ellos juegan"}
+],
+dificil:[
+{q:"¿Qué tipo de palabra es 'lentamente'?",o:["Adverbio","Verbo","Sustantivo"],a:"Adverbio"},
+{q:"¿Cuál es el núcleo del sujeto?",o:["Sustantivo","Verbo","Adjetivo"],a:"Sustantivo"},
+{q:"¿Qué es un adverbio?",o:["Modifica al verbo","Nombre","Describe sustantivo"],a:"Modifica al verbo"},
+{q:"¿Cuál es una conjunción?",o:["Y","Corre","Grande"],a:"Y"},
+{q:"¿Qué es 'ellos'?",o:["Pronombre","Verbo","Adjetivo"],a:"Pronombre"},
+{q:"¿Cuál es un artículo?",o:["La","Correr","Feliz"],a:"La"},
+{q:"¿Qué es 'bonito'?",o:["Adjetivo","Verbo","Sustantivo"],a:"Adjetivo"},
+{q:"¿Cuál es el predicado?",o:["El gato","Corre rápido","El gato"],a:"Corre rápido"},
+{q:"¿Qué palabra indica tiempo?",o:["Adverbio","Verbo","Artículo"],a:"Adverbio"},
+{q:"¿Qué es 'rápido'?",o:["Adjetivo","Verbo","Artículo"],a:"Adjetivo"},
+{q:"¿Cuál es un verbo en infinitivo?",o:["Correr","Corre","Corriendo"],a:"Correr"},
+{q:"¿Qué es 'muy feliz'?",o:["Frase","Verbo","Artículo"],a:"Frase"},
+{q:"¿Qué palabra modifica al adjetivo?",o:["Adverbio","Verbo","Sustantivo"],a:"Adverbio"},
+{q:"¿Qué es 'niña'?",o:["Sustantivo","Verbo","Adjetivo"],a:"Sustantivo"},
+{q:"¿Cuál es una preposición?",o:["En","Corre","Grande"],a:"En"},
+{q:"¿Qué es 'ellos juegan'?",o:["Oración","Verbo","Adjetivo"],a:"Oración"},
+{q:"¿Cuál es el núcleo del predicado?",o:["Verbo","Sustantivo","Adjetivo"],a:"Verbo"},
+{q:"¿Qué es 'felizmente'?",o:["Adverbio","Verbo","Sustantivo"],a:"Adverbio"},
+{q:"¿Qué palabra une ideas?",o:["Conjunción","Verbo","Adjetivo"],a:"Conjunción"},
+{q:"¿Qué es 'casa'?",o:["Sustantivo","Verbo","Adjetivo"],a:"Sustantivo"}
+]
+};
+
+let preguntas=[],actual=0,score=0,tiempo=10,timer;
+
+function iniciar(n){
+    preguntas=mezclar(banco[n]); // 🔀 mezcla preguntas
+    actual=0;
+    score=0;
+
+    document.getElementById("menu").style.display="none";
+    document.getElementById("game").style.display="block";
+
+    cargar();
+}
+
+function cargar(){
+    clearInterval(timer);
+
+    let p=preguntas[actual];
+    document.getElementById("question").textContent=p.q;
+
+    let opciones=mezclar(p.o); // 🔀 mezcla opciones
+
+    let html="";
+    opciones.forEach(opt=>{
+        html+=`<div class="option" onclick="responder('${opt}',this)">${opt}</div>`;
+    });
+
+    document.getElementById("options").innerHTML=html;
+    document.getElementById("message").textContent="";
+
+    tiempo=10;
+    timer=setInterval(()=>{
+        tiempo--;
+        document.getElementById("timer").textContent="⏱️ "+tiempo;
+
+        if(tiempo==0){
+            clearInterval(timer);
+            document.getElementById("message").textContent="⏰ Tiempo terminado";
+        }
+    },1000);
+}
+
+function responder(r,el){
+    clearInterval(timer);
+
+    let correcta=preguntas[actual].a;
+    let ops=document.querySelectorAll(".option");
+
+    ops.forEach(o=>o.onclick=null);
+
+    if(r===correcta){
+        el.classList.add("correct");
+        score++;
+        document.getElementById("message").textContent="🌟 ¡Excelente!";
+    }else{
+        el.classList.add("wrong");
+        ops.forEach(o=>{
+            if(o.textContent===correcta){
+                o.classList.add("correct");
+            }
+        });
+    }
+}
+
+function siguiente(){
+    actual++;
+
+    if(actual<preguntas.length){
+        cargar();
+    }else{
+        document.getElementById("game").innerHTML=
+        `<h2>🏆 Puntaje: ${score} / 20</h2>
+         <button onclick="location.reload()">🔄 Jugar otra vez</button>`;
+    }
+}
+</script>
+
+</body>
+</html>
